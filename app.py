@@ -11,44 +11,52 @@ class Event:
     def to_dict(self):
         return {"id": self.id, "title": self.title}
 
-# In-memory "database"
 events = [
     Event(1, "Tech Meetup"),
     Event(2, "Python Workshop")
 ]
 
-# TODO: Task 1 - Define the Problem
-# Create a new event from JSON input
+# POST /events - create a new event from JSON input
 @app.route("/events", methods=["POST"])
 def create_event():
-    # TODO: Task 2 - Design and Develop the Code
+    data = request.get_json()
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    # title is required, so bail out with a 400 if it's missing
+    if not data or "title" not in data:
+        return jsonify({"error": "Title is required"}), 400
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    # figure out the next id by looking at the highest existing one
+    new_id = max((e.id for e in events), default=0) + 1
+    new_event = Event(new_id, data["title"])
+    events.append(new_event)
 
-# TODO: Task 1 - Define the Problem
-# Update the title of an existing event
-@app.route("/events/<int:event_id>", methods=["PATCH"])
-def update_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    return jsonify(new_event.to_dict()), 201
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+# PATCH /events/<id> - update the title of an existing event
+@app.route("/events/<int:id>", methods=["PATCH"])
+def update_event(id):
+    data = request.get_json()
+    event = next((e for e in events if e.id == id), None)
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    if event is None:
+        return jsonify({"error": "Event not found"}), 404
 
-# TODO: Task 1 - Define the Problem
-# Remove an event from the list
-@app.route("/events/<int:event_id>", methods=["DELETE"])
-def delete_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    if not data or "title" not in data:
+        return jsonify({"error": "Title is required"}), 400
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    event.title = data["title"]
+    return jsonify(event.to_dict()), 200
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+# DELETE /events/<id> - remove an event from the list
+@app.route("/events/<int:id>", methods=["DELETE"])
+def delete_event(id):
+    event = next((e for e in events if e.id == id), None)
+
+    if event is None:
+        return jsonify({"error": "Event not found"}), 404
+
+    events.remove(event)
+    return jsonify({"message": f"Event {id} deleted"}), 200
 
 if __name__ == "__main__":
     app.run(debug=True)
